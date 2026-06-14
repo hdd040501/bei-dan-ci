@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>背单词</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:linear-gradient(180deg,#1a1a2e 0%,#16213e 100%);min-height:100vh;color:#fff;}
+.app{max-width:420px;margin:0 auto;padding:20px 16px;min-height:100vh;}
+.header{text-align:center;padding:30px 0 20px;}
+.header h1{font-size:28px;font-weight:700;background:linear-gradient(135deg,#00d2ff,#3a7bd5);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.header p{color:#8892b0;font-size:14px;margin-top:8px;}
+.unit-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:20px;}
+.unit-card{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:16px;padding:20px 12px;text-align:center;cursor:pointer;transition:all 0.3s;}
+.unit-card:active{transform:scale(0.95);background:rgba(255,255,255,0.1);}
+.unit-card .num{font-size:22px;font-weight:700;color:#00d2ff;}
+.unit-card .count{font-size:12px;color:#8892b0;margin-top:4px;}
+.menu-card{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:20px;padding:24px;margin-top:20px;}
+.menu-item{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:16px;margin-bottom:10px;cursor:pointer;transition:all 0.3s;display:flex;align-items:center;gap:14px;}
+.menu-item:active{transform:scale(0.98);background:rgba(0,210,255,0.1);}
+.menu-icon{font-size:28px;width:44px;height:44px;background:rgba(0,210,255,0.15);border-radius:12px;display:flex;align-items:center;justify-content:center;}
+.menu-text .title{font-size:16px;font-weight:500;}
+.menu-text .desc{font-size:12px;color:#8892b0;margin-top:2px;}
+.back-btn{width:100%;padding:14px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:14px;color:#8892b0;font-size:15px;cursor:pointer;margin-top:16px;}
+.back-btn:active{background:rgba(255,255,255,0.1);}
+.word-area{text-align:center;padding:40px 0;}
+.word-en{font-size:42px;font-weight:700;cursor:pointer;}
+.word-en:active{transform:scale(1.05);}
+.word-cn{font-size:20px;color:#ccd6f6;margin-top:12px;opacity:0;transition:opacity 0.3s;}
+.word-cn.show{opacity:1;}
+.word-index{font-size:13px;color:#495670;margin-bottom:16px;}
+.progress{height:4px;background:rgba(255,255,255,0.1);border-radius:2px;overflow:hidden;margin:16px 0;}
+.progress-bar{height:100%;background:linear-gradient(90deg,#00d2ff,#3a7bd5);border-radius:2px;transition:width 0.3s;}
+.stats{display:flex;justify-content:center;gap:40px;margin:20px 0;}
+.stat{text-align:center;}
+.stat-val{font-size:28px;font-weight:700;color:#00d2ff;}
+.stat-label{font-size:12px;color:#8892b0;}
+.input-area{margin:20px 0;}
+.text-input{width:100%;padding:16px 20px;background:rgba(255,255,255,0.05);border:2px solid rgba(255,255,255,0.1);border-radius:14px;color:#fff;font-size:18px;outline:none;}
+.text-input:focus{border-color:#00d2ff;}
+.text-input::placeholder{color:#495670;}
+.action-btn{width:100%;padding:16px;border:none;border-radius:14px;font-size:16px;font-weight:600;cursor:pointer;}
+.action-btn:active{transform:scale(0.97);}
+.btn-primary{background:linear-gradient(135deg,#00d2ff,#3a7bd5);color:#fff;}
+.btn-secondary{background:rgba(255,255,255,0.1);color:#ccd6f6;margin-top:10px;}
+.btn-danger{background:rgba(255,80,80,0.2);color:#ff5050;margin-top:10px;}
+.result-msg{text-align:center;padding:16px;border-radius:14px;margin:16px 0;font-size:16px;font-weight:500;opacity:0;transition:opacity 0.3s;}
+.result-msg.show{opacity:1;}
+.result-msg.correct{background:rgba(0,210,100,0.15);color:#00d264;}
+.result-msg.wrong{background:rgba(255,80,80,0.15);color:#ff5050;}
+.nav-row{display:flex;gap:10px;margin-top:12px;}
+.nav-btn{flex:1;padding:14px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:14px;color:#ccd6f6;font-size:15px;cursor:pointer;}
+.nav-btn:active{background:rgba(255,255,255,0.1);}
+.hidden{display:none!important;}
+.fade-in{animation:fadeIn 0.3s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+.wrong-list{max-height:60vh;overflow-y:auto;}
+.wrong-item{background:rgba(255,80,80,0.08);border:1px solid rgba(255,80,80,0.15);border-radius:12px;padding:14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;}
+.wrong-item .en{font-size:16px;font-weight:600;color:#ccd6f6;}
+.wrong-item .cn{font-size:14px;color:#8892b0;}
+.wrong-item .del{background:rgba(255,80,80,0.2);border:none;color:#ff5050;padding:6px 12px;border-radius:8px;cursor:pointer;font-size:13px;}
+.empty-msg{text-align:center;color:#8892b0;padding:40px 0;}
+.badge{background:#ff5050;color:#fff;font-size:11px;padding:2px 8px;border-radius:10px;margin-left:8px;}
+.speak-btn{background:rgba(0,210,255,0.15);border:1px solid rgba(0,210,255,0.3);color:#00d2ff;padding:8px 20px;border-radius:20px;font-size:14px;cursor:pointer;margin-top:12px;}
+.speak-btn:active{background:rgba(0,210,255,0.3);}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js"></script>
+</head>
+<body>
+<div class="app">
+<div id="mainPage" class="fade-in">
+<div class="header"><h1>背单词</h1><p>自定义单元</p></div>
+<div class="card" style="background:rgba(0,210,255,0.1);border:1px solid rgba(0,210,255,0.3);border-radius:16px;padding:15px;text-align:center;margin-bottom:15px;">
+<button onclick="testVoice()" style="padding:12px 30px;background:linear-gradient(135deg,#00d2ff,#3a7bd5);border:none;color:#fff;border-radius:25px;font-size:16px;font-weight:600;cursor:pointer;">🔊 测试语音</button>
+<p style="color:#666;font-size:11px;margin-top:5px;">点击测试，如无声音请检查手机音量</p>
+</div>
+<div class="unit-grid" id="unitGrid"></div>
+<div class="unit-grid" id="customGrid" style="margin-top:15px;"></div>
+<div id="emptyCustomMsg" class="empty-msg" style="display:none;">还没有自定义单元<br><small>使用"导入Word文档"创建</small></div>
+<div class="menu-card" style="margin-top:20px;">
+<div class="menu-item" onclick="showWrong()"><div class="menu-icon">📝</div><div class="menu-text"><div class="title">错词本 <span class="badge" id="wrongCount">0</span></div><div class="desc">查看和复习错误单词</div></div></div>
+<div class="menu-item" onclick="clearWrong()"><div class="menu-icon">🗑️</div><div class="menu-text"><div class="title">清空错词本</div><div class="desc">删除所有记录</div></div></div>
+<div class="menu-item" onclick="showMyWordsPage()"><div class="menu-icon">📝</div><div class="menu-text"><div class="title">生词本 <span class="badge" id="myWordsCount">0</span></div><div class="desc">添加和管理自定义单词</div></div></div>
+<div class="menu-item" onclick="showLearnedPage()"><div class="menu-icon">✅</div><div class="menu-text"><div class="title">已学单词 <span class="badge" id="learnedCount">0</span></div><div class="desc">查看所有学过的单词</div></div></div>
+<div class="menu-item" onclick="showStatsPage()"><div class="menu-icon">📊</div><div class="menu-text"><div class="title">学习统计</div><div class="desc">查看各单元学习进度</div></div></div>
+<div class="menu-item" onclick="document.getElementById('docxInput').click()"><div class="menu-icon">📄</div><div class="menu-text"><div class="title">导入Word文档</div><div class="desc">导入.docx文件，自动提取单词</div></div></div>
+<input type="file" id="docxInput" accept=".docx" onchange="handleDocxImport(event)" style="display:none;">
+<div class="menu-item" onclick="exportData()"><div class="menu-icon">💾</div><div class="menu-text"><div class="title">备份数据</div><div class="desc">导出所有学习记录为文件</div></div></div>
+<div class="menu-item" onclick="document.getElementById('importInput').click()"><div class="menu-icon">📥</div><div class="menu-text"><div class="title">恢复数据</div><div class="desc">从备份文件恢复学习记录</div></div></div>
+<input type="file" id="importInput" accept=".json" onchange="importData(event)" style="display:none;">
+</div></div>
+<div id="menuPage" class="hidden"><div class="header"><h1 id="menuTitle">Unit01</h1><p id="menuCount">84个单词</p></div>
+<div class="menu-card">
+<div class="menu-item" onclick="startMode('browse')"><div class="menu-icon">📖</div><div class="menu-text"><div class="title">浏览模式</div><div class="desc">看英文，听发音，学中文</div></div></div>
+<div class="menu-item" onclick="startMode('listen')"><div class="menu-icon">🎧</div><div class="menu-text"><div class="title">听写模式</div><div class="desc">听发音，写单词</div></div></div>
+<div class="menu-item" onclick="startMode('random')"><div class="menu-icon">🎯</div><div class="menu-text"><div class="title">随机测试</div><div class="desc">看英文，说中文</div></div></div>
+<div class="menu-item" onclick="startMode('spelling')"><div class="menu-icon">✍️</div><div class="menu-text"><div class="title">拼写测试</div><div class="desc">看中文，拼单词</div></div></div>
+</div><button class="back-btn" onclick="showPage('mainPage')">← 返回</button></div>
+<div id="browsePage" class="hidden"><div class="word-index" id="browseIdx">1/84</div><div class="progress"><div class="progress-bar" id="browseProg"></div></div><div class="word-area"><div class="word-en" id="browseEn">—</div><button class="speak-btn" onclick="speak(document.getElementById('browseEn').textContent)">🔊 播放发音</button><div class="word-cn" id="browseCn">—</div></div><div class="stats"><div class="stat"><div class="stat-val" id="browseOK">0</div><div class="stat-label">已学</div></div><div class="stat"><div class="stat-val" id="browseAll">84</div><div class="stat-label">总数</div></div></div><div class="nav-row"><button class="nav-btn" onclick="browsePrev()">← 上一个</button><button class="nav-btn" onclick="browseShow()">显示中文</button><button class="nav-btn" onclick="browseNext()">下一个 →</button></div><button class="back-btn" onclick="exitMode()">退出</button></div>
+<div id="listenPage" class="hidden"><div class="word-index" id="listenIdx">1/20</div><div class="progress"><div class="progress-bar" id="listenProg"></div></div><div class="word-area"><div class="word-cn show" id="listenCn" style="font-size:32px;opacity:1;">—</div><button class="speak-btn" onclick="speak(document.getElementById('listenCn').textContent)">🔊 再听一遍</button></div><div class="input-area"><input type="text" class="text-input" id="listenInput" placeholder="输入英文单词..."></div><div class="result-msg" id="listenMsg"></div><button class="action-btn btn-primary" onclick="checkListen()">确认</button><button class="back-btn" onclick="exitMode()">退出</button></div>
+<div id="randomPage" class="hidden"><div class="word-index" id="randomIdx">1/15</div><div class="progress"><div class="progress-bar" id="randomProg"></div></div><div class="word-area"><div class="word-en" id="randomEn">—</div><button class="speak-btn" onclick="speak(document.getElementById('randomEn').textContent)">🔊 播放发音</button><div class="word-cn" id="randomCn" style="opacity:1;">—</div></div><div class="input-area"><input type="text" class="text-input" id="randomInput" placeholder="输入中文意思..."></div><div class="result-msg" id="randomMsg"></div><button class="action-btn btn-primary" onclick="checkRandom()">确认</button><button class="back-btn" onclick="exitMode()">退出</button></div>
+<div id="spellingPage" class="hidden"><div class="word-index" id="spellIdx">1/20</div><div class="progress"><div class="progress-bar" id="spellProg"></div></div><div class="word-area"><div class="word-cn show" id="spellCn" style="font-size:32px;opacity:1;">—</div><button class="speak-btn" onclick="speak(document.getElementById('spellCn').textContent)">🔊 再听一遍</button></div><div class="input-area"><input type="text" class="text-input" id="spellInput" placeholder="拼写单词..."></div><div class="result-msg" id="spellMsg"></div><button class="action-btn btn-primary" onclick="checkSpelling()">确认</button><button class="back-btn" onclick="exitMode()">退出</button></div>
+<div id="wrongPage" class="hidden"><div class="header"><h1>错词本</h1><p id="wrongTotal">0个单词需要复习</p></div><div class="wrong-list" id="wrongList"></div><button class="action-btn btn-primary" onclick="startWrongTest()" id="wrongTestBtn">开始复习错词</button><button class="action-btn btn-secondary" onclick="exportWrong()" id="exportBtn">导出错词本（打印）</button><button class="back-btn" onclick="showPage('mainPage')">← 返回</button></div>
+<div id="wrongTestPage" class="hidden"><div class="word-index" id="wrongIdx">1/10</div><div class="progress"><div class="progress-bar" id="wrongProg"></div></div><div class="word-area"><div class="word-en" id="wrongEn">—</div><button class="speak-btn" onclick="speak(document.getElementById('wrongEn').textContent)">🔊 播放发音</button><div class="word-cn" id="wrongCn" style="opacity:1;">—</div></div><div class="input-area"><input type="text" class="text-input" id="wrongInput" placeholder="输入中文意思..."></div><div class="result-msg" id="wrongMsg"></div><div class="nav-row"><button class="action-btn btn-primary" onclick="checkWrong()" style="flex:2;">确认</button><button class="action-btn btn-danger" onclick="removeWrongWord()" style="flex:1;">已掌握</button></div><button class="back-btn" onclick="exitWrongTest()">退出</button></div>
+<div id="myWordsPage" class="hidden"><div class="header"><h1>生词本</h1><p id="myWordsTotal">0个自定义单词</p></div><div class="card" style="background:rgba(255,255,255,0.05);border-radius:16px;padding:20px;"><input type="text" class="text-input" id="newWordEn" placeholder="英文单词" style="margin-bottom:10px;"><input type="text" class="text-input" id="newWordCn" placeholder="中文释义"><button class="action-btn btn-primary" onclick="addMyWord()" style="margin-top:10px;">添加单词</button></div><div class="wrong-list" id="myWordsList"></div><div style="margin-top:15px;"><button class="action-btn btn-secondary" onclick="startMyWordsTest()" id="myWordsTestBtn">开始测试生词</button><button class="action-btn btn-danger" onclick="clearMyWords()" style="margin-top:10px;">清空生词本</button></div><button class="back-btn" onclick="showPage('mainPage')">← 返回</button></div>
+<div id="myWordsTestPage" class="hidden"><div class="word-index" id="myWordsIdx">1/10</div><div class="progress"><div class="progress-bar" id="myWordsProg"></div></div><div class="word-area"><div class="word-en" id="myWordsEn">—</div><button class="speak-btn" onclick="speak(document.getElementById('myWordsEn').textContent)">🔊 播放发音</button><div class="word-cn" id="myWordsCn" style="opacity:1;">—</div></div><div class="input-area"><input type="text" class="text-input" id="myWordsInput" placeholder="输入中文意思..."></div><div class="result-msg" id="myWordsMsg"></div><div class="nav-row"><button class="action-btn btn-primary" onclick="checkMyWords()" style="flex:2;">确认</button><button class="action-btn btn-danger" onclick="removeMyWord()" style="flex:1;">已掌握</button></div><button class="back-btn" onclick="exitMyWordsTest()">退出</button></div>
+<div id="docxPreviewPage" class="hidden"><div class="header"><h1>Word文档导入</h1><p id="docxPreviewCount">0个单词</p></div><div class="wrong-list" id="docxPreviewList"></div><div style="margin-top:15px;display:flex;gap:10px;flex-direction:column;"><button class="action-btn btn-primary" onclick="saveDocxAsUnit()">保存为新单元</button><button class="action-btn btn-secondary" onclick="addDocxToMyWords()">添加到生词本</button><button class="action-btn btn-secondary" onclick="addOneDocxWord()">+ 添加一个单词</button><button class="back-btn" onclick="showPage('mainPage')">← 返回</button></div></div>
+<div id="learnedPage" class="hidden"><div class="header"><h1>已学单词</h1><p id="learnedTotal">0个单词</p></div><div style="margin:10px 0;"><select id="learnedUnitFilter" class="text-input" style="padding:12px 16px;font-size:15px;" onchange="filterLearned(this.value)"><option value="all">全部单元</option></select></div><div class="wrong-list" id="learnedList"></div><button class="back-btn" onclick="showPage('mainPage')">← 返回</button></div>
+<div id="statsPage" class="hidden"><div class="header"><h1>学习统计</h1></div><div class="wrong-list" id="statsList"></div><button class="back-btn" onclick="showPage('mainPage')">← 返回</button></div>
+<div id="nameModal" class="hidden" style="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.8);display:flex;align-items:center;justify-content:center;z-index:999;"><div style="background:#1e2a3a;border-radius:16px;padding:24px;width:80%;max-width:350px;"><h3 style="margin-bottom:16px;text-align:center;">为单元命名</h3><input type="text" class="text-input" id="unitNameInput" placeholder="如：Unit11"><div style="display:flex;gap:10px;margin-top:16px;"><button class="action-btn btn-secondary" onclick="closeNameModal()" style="flex:1;">取消</button><button class="action-btn btn-primary" onclick="confirmSaveUnit()" style="flex:1;">保存</button></div></div></div>
+</div>
+<script>
+const W = {'Unit01': [['collective','adj./n. 集体的；集体'],['expedition','n. 远征；探险'],['explore','v. 探索；考察'],['extend','v. 延伸；扩展'],['extreme','adj./n. 极端的；极端'],['regarding','prep. 关于；至于'],['regulate','v. 管理；调节'],['assess','v. 评估；评定'],['association','n. 协会；关联'],['technique','n. 技术；技巧'],['tend','v. 倾向于；照管'],['measure','v./n. 测量；措施'],['mental','adj. 精神的；心理的'],['judg(e)ment','n. 判断；判决'],['so-called','adj. 所谓的'],['valley','n. 山谷；流域'],['vary','v. 变化；使多样化'],['boost','v./n. 促进；推动'],['burden','n./v. 负担；使负担'],['harm','n./v. 伤害；损害'],['whereas','conj. 然而；鉴于'],['cognitive','adj. 认知的'],['column','n. 柱；列；专栏'],['expense','n. 费用；开支'],['expose','v. 揭露；暴露'],['extension','n. 延伸；分机'],['refer','v. 参考；提及'],['regardless','adv. 不管怎样'],['regulation','n. 规章；管理'],['asset','n. 资产；有用的东西'],['assume','v. 假设；承担'],['technology (tech)','n. 技术；工艺'],['tendency','n. 趋势；倾向'],['mechanism','n. 机制；机械装置'],['merely','adv. 仅仅；只不过'],['jury','n. 陪审团'],['software','n. 软件'],['value','n./v. 价值；重视'],['vast','adj. 广阔的；巨大的'],['brief','adj./n. 简短的；摘要'],['bury','v. 埋葬；隐藏'],['hormone','n. 荷尔蒙；激素'],['collapse','v./n. 倒塌；崩溃'],['expand','v. 扩展；膨胀'],['expert','n./adj. 专家；熟练的'],['exposure','n. 暴露；曝光'],['extent','n. 程度；范围'],['reference','n./v. 参考；引用'],['region','n. 地区；区域'],['aside','adv. 在旁边；留着'],['assign','v. 分配；指派'],['assumption','n. 假设；承担'],['telescope','n. 望远镜'],['tension','n. 紧张；拉力'],['media','n. 媒体；介质'],['method','n. 方法；办法'],['justice','n. 正义；公正'],['sort','n./v. 种类；分类'],['variety','n. 多样性；种类'],['billion','n. 十亿'],['broad','adj. 宽阔的；广泛的'],['habitat','n. 栖息地'],['hug','v./n. 拥抱'],['colleague','n. 同事'],['expectation','n. 期望；预期'],['explanation','n. 解释；说明'],['express','v./adj. 表达；快递的'],['external','adj. 外部的'],['reform','v./n. 改革；改良'],['register','v./n. 登记；注册'],['aspect','n. 方面；层面'],['associate','v./n. 联想；同事'],['astronomy','n. 天文学'],['temporary','adj. 暂时的；临时的'],['meanwhile','adv. 同时；在此期间'],['membership','n. 会员资格'],['judge','v./n. 判断；法官'],['justify','v. 证明…有道理'],['source','n. 来源；根源'],['various','adj. 各种各样的'],['blame','v./n. 责备；归咎'],['budget','n./v. 预算；编预算'],['handle','v./n. 处理；手柄'],['humanity','n. 人类；人性']],
+'Unit02': [['recall','v. 回忆；召回'],['recommend','v. 推荐；建议'],['reduction','n. 减少；降低'],['conclude','v. 得出结论；结束'],['congress','n. 国会；大会'],['consequence','n. 结果；后果'],['constant','adj./n. 持续的；常数'],['stability','n. 稳定；稳固'],['steady','adj. 稳定的；持续的'],['street','n. 街道；马路'],['struggle','v./n. 斗争；努力'],['percent (per cent)','n. 百分比'],['personality','n. 个性；名人'],['argument','n. 争论；论点'],['artifact/artefact','n. 人工制品；文物'],['threaten','v. 威胁；预示'],['ideal','adj./n. 理想的；理想'],['illegal','adj. 非法的'],['economic','adj. 经济的；经济学的'],['version','n. 版本；说法'],['usual','adj. 通常的；惯常的'],['realise/ize','v. 意识到；实现'],['recession','n. 衰退；萧条'],['recovery','n. 恢复；复苏'],['concentrate','v. 集中；浓缩'],['conduct','v./n. 进行；行为'],['connect','v. 连接；联系'],['conservation','n. 保护；保存'],['constitution','n. 宪法；构成'],['stable','adj. 稳定的；稳固的'],['stem','n./v. 茎；源于'],['strength','n. 力量；优势'],['peak','n./v. 顶峰；达到高峰'],['percentage','n. 百分比；比例'],['perspective','n. 观点；视角'],['arise','v. 出现；产生'],['artificial','adj. 人工的；人造的'],['thrive','v. 兴旺；繁荣'],['identify','v. 识别；确认'],['illustrate','v. 说明；给…加插图'],['economy','n. 经济；节约'],['upgrade','v./n. 升级；提高'],['quit','v. 停止；离开'],['reality','n. 现实；真实'],['recognise/ize','v. 认出；承认'],['recruit','v./n. 招募；新成员'],['concept','n. 概念；观念'],['confidence','n. 信心；信任'],['connection','n. 联系；连接'],['conservative','adj./n. 保守的；保守派'],['consume','v. 消耗；消费'],['statement','n. 声明；陈述'],['stock','n./v. 股票；库存'],['strengthen','v. 加强；巩固'],['peer','n./v. 同龄人；凝视'],['permanent','adj. 永久的；持久的'],['architect','n. 建筑师；设计者'],['arouse','v. 激起；唤醒'],['theory','n. 理论；学说'],['throughout','prep./adv. 遍及；自始至终'],['identity','n. 身份；认同'],['issue','n./v. 问题；发行'],['vehicle','n. 车辆；工具'],['urban','adj. 城市的；都市的'],['reasonable','adj. 合理的；公道的'],['recognition','n. 认出；承认'],['reduce','v. 减少；降低'],['concern','n./v. 关心；涉及'],['conflict','n./v. 冲突；矛盾'],['conscious','adj. 有意识的；自觉的'],['considerable','adj. 相当大的；重要的'],['consumption','n. 消费；消耗'],['status','n. 地位；状态'],['strategy','n. 战略；策略'],['strike','v./n. 打；罢工'],['perceive','v. 察觉；理解'],['permit','v./n. 允许；许可证'],['architecture','n. 建筑学；结构'],['arrange','v. 安排；整理'],['threat','n. 威胁；构成威胁的人或事'],['thus','adv. 因此；从而'],['ignore','v. 忽视；不理睬'],['item','n. 项目；物品'],['verbal','adj. 口头的；言语的'],['urgent','adj. 紧急的；迫切的']],
+'Unit03': [['independent','adj. 独立的；自主的'],['infant','n. 婴儿；幼儿'],['influenza (flu)','n. 流感'],['relate','v. 联系；有关'],['reliable','adj. 可靠的；可信赖的'],['reluctant','adj. 不情愿的；勉强的'],['likewise','adv. 同样地；也'],['literary','adj. 文学的；文人的'],['forecast','v./n. 预测；预报'],['former','adj. 以前的；前任的'],['foundation','n. 基础；基金会'],['element','n. 元素；要素'],['spark','v./n. 触发；火花'],['sponsor','v./n. 赞助；赞助商'],['chief','adj./n. 主要的；首领'],['citizen','n. 公民；市民'],['audience','n. 观众；听众'],['satisfy','v. 满足；使满意'],['shortage','n. 短缺；不足'],['system','n. 系统；制度'],['quota','n. 配额；定额'],['income','n. 收入；所得'],['indicate','v. 表明；指出'],['infer','v. 推断；推论'],['inform','v. 通知；告知'],['relationship','n. 关系；联系'],['reliance','n. 依赖；信赖'],['rely','v. 依赖；信赖'],['limit','v./n. 限制；界限'],['literature','n. 文学；文献'],['forest','n. 森林'],['forth','adv. 向前；以后'],['electrical','adj. 电的；与电有关的'],['eliminate','v. 消除；淘汰'],['species','n. 物种；种类'],['spouse','n. 配偶'],['circuit','n. 电路；回路'],['civil','adj. 公民的；文明的'],['authority','n. 权威；当局'],['share','v./n. 分享；份额'],['snap','v./n. 折断；快照'],['volume','n. 卷；音量；量'],['quote','v./n. 引用；报价'],['increasingly','adv. 日益；越来越多地'],['individual','n./adj. 个人；个别的'],['inflation','n. 通货膨胀'],['infrastructure','n. 基础设施'],['release','v./n. 释放；发布'],['relieve','v. 缓解；减轻'],['liberal','adj. 自由的；开明的'],['limited','adj. 有限的'],['living','adj./n. 活着的；生活'],['forever','adv. 永远'],['forward','adv./adj. 向前；前进的'],['electricity','n. 电力；电'],['elite','n./adj. 精英；精英的'],['specific','adj. 具体的；特定的'],['characteristic','n./adj. 特征；特有的'],['circumstance','n. 情况；环境'],['civilisation/ization','n. 文明'],['automatic','adj. 自动的；无意识的'],['shift','v./n. 转移；轮班'],['switch','v./n. 转换；开关'],['voluntary','adj. 自愿的；志愿的'],['indeed','adv. 的确；真正地'],['inevitable','adj. 不可避免的'],['influential','adj. 有影响力的'],['reject','v. 拒绝；排斥'],['relevant','adj. 相关的；切题的'],['religious','adj. 宗教的；虔诚的'],['likely','adj./adv. 可能的；大概'],['link','v./n. 连接；联系'],['focus','v./n. 集中；焦点'],['formation','n. 形成；构成'],['foster','v. 培养；收养'],['electronic','adj. 电子的'],['elsewhere','adv. 在别处'],['spirit','n. 精神；灵魂'],['charge','v./n. 收费；指控'],['cite','v. 引用；举例'],['auction','n. 拍卖'],['automation','n. 自动化'],['ship','v./n. 运输；船'],['sympathy','n. 同情；支持'],['vote','v./n. 投票；选举']],
+'Unit04': [['premium','n./adj. 保险费；优质的'],['previous','adj. 以前的；先前的'],['communication','n. 交流；通讯'],['competitive','adj. 竞争的；好胜的'],['comply','v. 遵守；服从'],['digital','adj. 数字的；数码的'],['disappear','v. 消失；不见'],['dismiss','v. 解雇；驳回'],['subtle','adj. 微妙的；细微的'],['supply','v./n. 供应；供给'],['survive','v. 幸存；存活'],['violate','v. 违反；侵犯'],['visual','adj. 视觉的；看得见的'],['apply','v. 申请；应用'],['rail','n. 铁路；栏杆'],['rate','n./v. 比率；评价'],['function','n./v. 功能；起作用'],['target','n./v. 目标；以…为目标'],['tolerant','adj. 宽容的；忍耐的'],['loss','n. 损失；丢失'],['praise','v./n. 赞扬；表扬'],['presence','n. 存在；出席'],['commercial','adj./n. 商业的；广告'],['community','n. 社区；社会'],['complaint','n. 抱怨；投诉'],['comprehension','n. 理解力；领悟'],['dilemma','n. 困境；进退两难'],['discipline','n./v. 纪律；学科'],['dispute','n./v. 争论；争端'],['suffer','v. 遭受；忍受'],['suppose','v. 假设；认为'],['suspect','v./n. 怀疑；嫌疑犯'],['virtue','n. 美德；优点'],['apparent','adj. 明显的；表面上的'],['approach','v./n. 接近；方法'],['random','adj. 随机的；任意的'],['rather','adv. 相当；宁愿'],['fund','n./v. 基金；资助'],['timber','n. 木材；木料'],['tough','adj. 艰难的；坚韧的'],['lower','v./adj. 降低；较低的'],['preference','n. 偏好；优先权'],['preserve','v./n. 保存；保护区'],['commission','n./v. 委员会；委托'],['compare','v. 比较；对比'],['complex','adj./n. 复杂的；综合体'],['compromise','n./v. 妥协；折中'],['diminish','v. 减少；降低'],['discovery','n. 发现；发明'],['distribute','v. 分配；分发'],['sufficient','adj. 足够的；充分的'],['suppress','v. 压制；抑制'],['sustain','v. 维持；承受'],['visa','n. 签证'],['appeal','v./n. 呼吁；上诉'],['appropriate','adj. 适当的；合适的'],['range','n./v. 范围；变动'],['fuel','n./v. 燃料；加燃料'],['fundamental','adj. 基本的；根本的'],['title','n. 标题；头衔'],['lobby','v./n. 游说；大厅'],['luxury','n./adj. 奢侈；奢华的'],['prejudice','n. 偏见；歧视'],['president','n. 总统；主席'],['commit','v. 承诺；犯（罪）'],['competition','n. 竞争；比赛'],['complicated','adj. 复杂的'],['differ','v. 不同；意见不合'],['directly','adv. 直接地；立即'],['disease','n. 疾病'],['divorce','n./v. 离婚'],['sum','n. 总和；金额'],['supreme','adj. 最高的；至上的'],['victory','n. 胜利；成功'],['vision','n. 视力；愿景'],['application','n. 申请；应用'],['approval','n. 批准；赞成'],['rarely','adv. 很少；难得'],['fulfil(l)','v. 实现；履行'],['tackle','v. 处理；解决'],['tolerance','n. 容忍；宽容'],['locate','v. 定位；找到'],['zone','n. 区域；地带']],
+'Unit05': [['decrease','v./n. 减少；降低'],['degree','n. 程度；学位'],['demand','n./v. 需求；要求'],['senior','adj./n. 年长的；上级'],['series','n. 系列；连续'],['invention','n. 发明；创造'],['involve','v. 涉及；包含'],['politics','n. 政治；政治学'],['potential','adj./n. 潜在的；潜力'],['crash','v./n. 碰撞；崩溃'],['critic','n. 批评家；评论家'],['crop','n. 作物；庄稼'],['hijack','v. 劫持；绑架'],['label','n./v. 标签；贴标签'],['largely','adv. 主要地；在很大程度上'],['alongside','prep./adv. 在…旁边；和…一起'],['ambition','n. 抱负；雄心'],['anxiety','n. 焦虑；不安'],['education','n. 教育'],['efficient','adj. 高效的；有效率的'],['yield','v./n. 产出；屈服'],['debt','n. 债务；欠款'],['default','n./v. 默认；违约'],['delay','v./n. 延迟；耽搁'],['democratic','adj. 民主的'],['sensitive','adj. 敏感的；灵敏的'],['setting','n. 设置；环境'],['invest','v. 投资'],['policy','n. 政策；方针'],['poll','n./v. 民意调查；投票'],['poverty','n. 贫困；贫穷'],['credit','n./v. 信用；功劳'],['critical','adj. 关键的；批评的'],['hide','v. 隐藏；躲藏'],['hinder','v. 阻碍；妨碍'],['labo(u)r','n./v. 劳动；劳工'],['laughter','n. 笑声'],['alter','v. 改变；修改'],['analyse/lyze','v. 分析'],['earn','v. 赚得；获得'],['effect','n. 效果；影响'],['effort','n. 努力；尝试'],['decade','n. 十年'],['define','v. 定义；明确'],['deliver','v. 递送；发表'],['demonstrate','v. 证明；示范'],['sentiment','n. 情感；意见'],['settle','v. 解决；定居'],['investigate','v. 调查；研究'],['political','adj. 政治的'],['possess','v. 拥有；具有'],['power','n./v. 力量；权力'],['crisis','n. 危机'],['criticise/ize','v. 批评；评论'],['highlight','v./n. 突出；亮点'],['hire','v. 雇用；租用'],['lack','v./n. 缺乏；不足'],['launch','v./n. 发射；启动'],['alternative','n./adj. 替代品；其他的'],['analysis','n. 分析'],['ease','v./n. 减轻；舒适'],['effective','adj. 有效的'],['epidemic','n. 流行病；泛滥'],['decline','v./n. 下降；拒绝'],['definition','n. 定义；清晰度'],['delivery','n. 递送；分娩'],['deny','v. 否认；拒绝'],['separate','v./adj. 分开；单独的'],['severe','adj. 严重的；严厉的'],['investment','n. 投资'],['politician','n. 政治家'],['possibility','n. 可能性'],['powerful','adj. 强大的；有力的'],['criterion','n. 标准；准则'],['criticism','n. 批评；评论'],['highly','adv. 高度地；非常'],['historical','adj. 历史的；有关历史的'],['landscape','n. 风景；景色'],['allowance','n. 津贴；允许'],['ambiguous','adj. 模糊的；有歧义的'],['annual','adj. 每年的；年度的'],['editor','n. 编辑；编辑器'],['efficiency','n. 效率；效能'],['equal','adj./v. 平等的；等于']],
+'Unit06': [['exhibit','v./n. 展览；展品'],['prior','adj. 先前的；优先的'],['privilege','n. 特权；荣幸'],['desirable','adj. 值得拥有的；可取的'],['detail','n./v. 细节；详述'],['resident','n./adj. 居民；居住的'],['respect','v./n. 尊重；方面'],['restore','v. 恢复；修复'],['revenue','n. 收入；税收'],['campaign','n./v. 运动；竞选'],['capacity','n. 容量；能力'],['category','n. 种类；类别'],['mobile','adj. 移动的；便携的'],['moral','adj./n. 道德的；寓意'],['bar','n./v. 酒吧；禁止'],['battle','n./v. 战斗；斗争'],['gain','v./n. 获得；收益'],['global','adj. 全球的；全面的'],['governor','n. 州长；总督'],['ground','n. 地面；理由'],['worth','adj./n. 值得的；价值'],['exception','n. 例外'],['exist','v. 存在；生存'],['priority','n. 优先事项；重点'],['department','n. 部门；系'],['desire','n./v. 欲望；渴望'],['detect','v. 发现；探测'],['resist','v. 抵抗；抵制'],['respond','v. 回答；回应'],['restrict','v. 限制；约束'],['reverse','v./adj./n. 反转；相反的'],['campus','n. 校园'],['capture','v./n. 捕获；夺取'],['cautious','adj. 谨慎的；小心的'],['modify','v. 修改；调整'],['moreover','adv. 此外；而且'],['base','n./v. 基础；以…为基础'],['journal','n. 日志；期刊'],['gallery','n. 画廊；美术馆'],['glory','n. 光荣；荣耀'],['guarantee','v./n. 保证；担保'],['growth','n. 增长；成长'],['excessive','adj. 过多的；过分的'],['principle','n. 原则；原理'],['privacy','n. 隐私；秘密'],['departure','n. 离开；出发'],['desperate','adj. 绝望的；不顾一切的'],['determine','v. 决定；确定'],['resistance','n. 抵抗；阻力'],['response','n. 回答；反应'],['retail','n./adj. 零售；零售的'],['revolution','n. 革命；彻底改变'],['candidate','n. 候选人'],['carbon','n. 碳'],['celebrate','v. 庆祝'],['monarch','n. 君主；帝王'],['motivate','v. 激励；激发'],['basis','n. 基础；根据'],['journalist','n. 记者；新闻工作者'],['gap','n. 差距；缺口'],['guilt','n. 罪行；内疚'],['web','n. 网；网络'],['executive','n./adj. 管理人员；执行的'],['print','v./n. 印刷；出版'],['private','adj. 私人的；私立的'],['deserve','v. 应得；值得'],['despite','prep. 尽管；不管'],['device','n. 设备；装置'],['resource','n. 资源'],['responsibility','n. 责任；职责'],['retain','v. 保留；保持'],['reward','n./v. 奖励；报酬'],['capable','adj. 有能力的；能干的'],['career','n. 职业；事业'],['celebrity','n. 名人；名流'],['mood','n. 心情；情绪'],['ban','v./n. 禁止；禁令'],['battery','n. 电池'],['knowledge','n. 知识；学问'],['giant','n./adj. 巨人；巨大的'],['govern','v. 统治；管理'],['grant','v./n. 授予；拨款'],['widespread','adj. 广泛的；普遍的']],
+'Unit07': [['secure','adj./v. 安全的；获得'],['select','v. 选择；挑选'],['enforce','v. 执行；实施'],['enormous','adj. 巨大的；庞大的'],['entitle','v. 给…权利；题名'],['addition','n. 添加；附加物'],['admission','n. 入学；承认'],['advanced','adj. 先进的；高级的'],['lean','v./adj. 倾斜；瘦的'],['legislation','n. 立法；法律'],['cultivate','v. 培养；耕种'],['curious','adj. 好奇的'],['gene','n. 基因'],['bear','v./n. 承受；熊'],['benefit','n./v. 益处；受益'],['orient','v. 使朝向；定位'],['female','adj./n. 女性的；雌性'],['physical','adj. 身体的；物理的'],['purchase','v./n. 购买；购置'],['necessity','n. 必要性；必需品'],['road','n. 道路；途径'],['secretary','n. 秘书；部长'],['security','n. 安全；保障'],['selection','n. 选择；选集'],['engage','v. 参与；吸引'],['ensure','v. 保证；确保'],['entrepreneur','n. 企业家'],['additional','adj. 额外的；附加的'],['admit','v. 承认；准入'],['advise','v. 建议；忠告'],['lecture','n./v. 讲座；演讲'],['legitimate','adj. 合法的；正当的'],['curb','v./n. 控制；路缘'],['current','adj./n. 当前的；水流'],['generate','v. 产生；发电'],['behavio(u)r','n. 行为；举止'],['ordinary','adj. 普通的；一般的'],['origin','n. 起源；出身'],['flow','v./n. 流动；流量'],['psychology','n. 心理学'],['pursue','v. 追求；追赶'],['negative','adj. 消极的；负面的'],['routine','n./adj. 常规；日常的'],['section','n. 部分；章节'],['segment','n. 部分；片段'],['self','n. 自我；自身'],['engagement','n. 参与；订婚'],['enthusiasm','n. 热情；热忱'],['environment','n. 环境'],['adjust','v. 调整；适应'],['adopt','v. 采纳；收养'],['advocate','v./n. 提倡；倡导者'],['legacy','n. 遗产；遗留'],['level','n./adj. 水平；级别'],['cure','v./n. 治愈；疗法'],['curriculum','n. 课程；课程安排'],['generation','n. 一代人；产生'],['belief','n. 信念；信仰'],['organisation/ization','n. 组织；机构'],['federal','adj. 联邦的'],['frequent','adj. 频繁的；常见的'],['publication','n. 出版物；发表'],['nail','n./v. 钉子；指甲'],['neglect','v./n. 忽视；疏忽'],['royal','adj. 皇家的；王室的'],['sector','n. 部门；领域'],['seldom','adv. 很少；不常'],['enable','v. 使能够；启用'],['enhance','v. 提高；增强'],['entire','adj. 全部的；整个的'],['adapt','v. 适应；改编'],['administration','n. 管理；行政'],['advance','v./n. 前进；进步'],['leading','adj. 主要的；领先的'],['legal','adj. 法律的；合法的'],['cue','n./v. 提示；信号'],['curiosity','n. 好奇心'],['gender','n. 性别'],['generous','adj. 慷慨的；大方的'],['belong','v. 属于；应被放入'],['organise/ize','v. 组织；安排'],['feedback','n. 反馈；意见'],['phenomenon','n. 现象'],['publish','v. 出版；发表'],['navy','n. 海军'],['network','n./v. 网络；联网']],
+'Unit08': [['imagination','n. 想象力'],['imagine','v. 想象；设想'],['imitate','v. 模仿；仿效'],['immediate','adj. 立即的；直接的'],['immigrant','n. 移民'],['immune','adj. 免疫的；不受影响的'],['impact','n./v. 影响；冲击'],['implement','v./n. 实施；工具'],['implication','n. 含义；暗示'],['imply','v. 暗示；意味着'],['import','v./n. 进口；输入'],['impose','v. 强加；征税'],['impression','n. 印象；感想'],['procedure','n. 程序；步骤'],['process','n./v. 过程；处理'],['production','n. 生产；产量'],['productive','adj. 多产的；有效的'],['productivity','n. 生产力；生产率'],['profession','n. 职业；专业'],['professor','n. 教授'],['profit','n./v. 利润；获利'],['progress','n./v. 进步；进展'],['progressive','adj. 进步的；渐进的'],['promote','v. 促进；晋升'],['prompt','adj./v. 及时的；促使'],['property','n. 财产；属性'],['proposal','n. 提议；建议'],['propose','v. 提议；求婚'],['prospect','n. 前景；可能性'],['prosperity','n. 繁荣；兴旺'],['provision','n. 供应；条款'],['contact','v./n. 联系；接触'],['contain','v. 包含；容纳'],['content','n./adj. 内容；满足的'],['context','n. 上下文；背景'],['contract','n./v. 合同；收缩'],['contrast','n./v. 对比；对照'],['contribute','v. 贡献；投稿'],['contribution','n. 贡献；投稿'],['controversial','adj. 有争议的'],['controversy','n. 争论；争议'],['convention','n. 大会；惯例'],['conversation','n. 对话；交谈'],['convey','v. 传达；运输'],['convince','v. 说服；使确信'],['facility','n. 设施；设备'],['factor','n. 因素；因子'],['faculty','n. 能力；全体教员'],['fade','v. 褪色；逐渐消失'],['failure','n. 失败；故障'],['fake','adj./n. 假的；赝品'],['favo(u)r','n./v. 支持；赞同'],['favo(u)rite','adj./n. 最喜欢的；宠儿'],['era','n. 时代；纪元'],['especially','adv. 特别；尤其'],['essential','adj. 必要的；本质的'],['estate','n. 地产；遗产'],['esteem','n./v. 尊重；尊敬'],['estimate','v./n. 估计；估价'],['ethic','n. 伦理；道德'],['side','n./v. 侧面；支持'],['signal','n./v. 信号；示意'],['significance','n. 重要性；意义'],['significant','adj. 重要的；显著的'],['site','n. 地点；网站'],['attach','v. 附上；重视'],['attend','v. 参加；照料'],['attract','v. 吸引；引起'],['attractive','adj. 有吸引力的'],['attribute','v./n. 归因于；属性'],['available','adj. 可用的；有空的'],['average','n./adj. 平均；一般的'],['aware','adj. 意识到的'],['occupy','v. 占据；使忙碌'],['occur','v. 发生；出现'],['odd','adj. 奇怪的；奇数的'],['official','adj./n. 官方的；官员'],['otherwise','adv. 否则；另外'],['ought to','aux. 应该'],['ourselves','pron. 我们自己'],['outcome','n. 结果；成果'],['overall','adj./adv. 总体的；全面地'],['overlook','v. 忽视；俯瞰'],['overturn','v. 推翻；倾覆'],['multiple','adj./n. 多的；多个'],['muscle','n. 肌肉']],
+'Unit09': [['painful','adj. 痛苦的；困难的'],['painting','n. 绘画；油画'],['paradox','n. 悖论；矛盾'],['participant','n. 参与者'],['participate','v. 参加；参与'],['particular','adj. 特定的；特别的'],['partly','adv. 部分地；在一定程度上'],['passion','n. 激情；热情'],['patent','n. 专利'],['path','n. 道路；途径'],['patience','n. 耐心'],['pattern','n. 模式；图案'],['payment','n. 付款；支付'],['integrity','n. 正直；完整'],['intellectual','adj./n. 智力的；知识分子'],['intelligence','n. 智力；情报'],['intend','v. 打算；意图'],['interact','v. 互动；交流'],['interference','n. 干涉；干扰'],['internal','adj. 内部的'],['Internet (internet)','n. 互联网'],['interpret','v. 解释；口译'],['introduce','v. 介绍；引进'],['trace','v./n. 追踪；痕迹'],['track','v./n. 跟踪；轨道'],['tradition','n. 传统；惯例'],['transfer','v./n. 转移；转让'],['transform','v. 改变；转变'],['transition','n. 过渡；转变'],['translation','n. 翻译；译文'],['trap','v./n. 困住；陷阱'],['trend','n./v. 趋势；倾向'],['trial','n./v. 审判；试验'],['trigger','v./n. 触发；引起'],['machine','n. 机器'],['maintain','v. 保持；维护'],['majority','n. 多数；大多数'],['manage','v. 管理；设法'],['management','n. 管理；管理层'],['mandate','n./v. 授权；命令'],['marriage','n. 婚姻'],['mass','n./adj. 大量；大规模'],['massive','adj. 巨大的；大量的'],['obesity','n. 肥胖'],['object','n./v. 物体；反对'],['objective','n./adj. 目标；客观的'],['obscure','adj./v. 模糊的；使模糊'],['observation','n. 观察；评论'],['observe','v. 观察；遵守'],['obtain','v. 获得；得到'],['obvious','adj. 明显的'],['fiction','n. 小说；虚构'],['fierce','adj. 激烈的；凶猛的'],['figure','n./v. 数字；人物'],['file','n./v. 文件；归档'],['finance','n./v. 金融；资助'],['financial','adj. 金融的；财务的'],['fine','n./adj. 罚款；好的'],['cooperate','v. 合作；协作'],['cope','v. 应付；处理'],['core','n./adj. 核心；中心'],['corporate','adj. 公司的；企业的'],['corporation','n. 公司；企业'],['costly','adj. 昂贵的；代价大的'],['council','n. 委员会；理事会'],['counterpart','n. 对应的人或物'],['couple','n. 一对；夫妇'],['course','n. 课程；过程'],['scale','n./v. 规模；比例'],['schedule','n./v. 日程；安排'],['scheme','n. 计划；方案'],['scholar','n. 学者'],['scientific','adj. 科学的'],['absence','n. 缺席；缺乏'],['absorb','v. 吸收；吸引'],['affect','v. 影响；感动'],['agency','n. 机构；代理'],['ahead','adv. 在前面；提前'],['aircraft','n. 飞机；飞行器'],['airline','n. 航空公司'],['norm','n. 规范；准则'],['nuclear','adj. 核的；原子能的'],['rigid','adj. 严格的；僵硬的'],['ritual','n. 仪式；惯例']],
+'Unit10': [['understanding','n./adj. 理解；体谅的'],['union','n. 工会；联合'],['unlike','prep./adj. 不像；不同的'],['accelerate','v. 加速；促进'],['according to','prep. 根据；按照'],['acquisition','n. 收购；获得'],['innovation','n. 创新；革新'],['institute','n./v. 学院；建立'],['remind','v. 提醒；使想起'],['represent','v. 代表；象征'],['evade','v. 逃避；躲避'],['evidence','n. 证据；证明'],['emerge','v. 出现；浮现'],['employer','n. 雇主'],['opportunity','n. 机会'],['claim','v./n. 声称；索赔'],['climate','n. 气候'],['pledge','v./n. 保证；誓言'],['data','n. 数据'],['dozen','n. 一打；十二个'],['wage','n. 工资；报酬'],['undergraduate','n./adj. 本科生'],['unemployment','n. 失业；失业率'],['unique','adj. 独特的；唯一的'],['unlikely','adj. 不太可能的'],['acceptance','n. 接受；认可'],['account','n./v. 账户；解释'],['acre','n. 英亩'],['inside','prep./adv./adj. 在…里面'],['institution','n. 机构；制度'],['remove','v. 移除；去掉'],['representative','n./adj. 代表；典型的'],['evaluate','v. 评估；评价'],['evolution','n. 进化；发展'],['emphasise/ize','v. 强调；着重'],['employment','n. 就业；雇用'],['oppose','v. 反对；对抗'],['classical','adj. 古典的；经典的'],['planet','n. 行星；地球'],['plus','prep./adj. 加上；正的'],['domestic','adj. 国内的；家庭的'],['dramatic','adj. 戏剧的；巨大的'],['warn','v. 警告；提醒'],['underline','v. 强调；在…下划线'],['unexpected','adj. 意外的；想不到的'],['unite','v. 联合；团结'],['accord','n./v. 协议；一致'],['access','n./v. 进入；使用权'],['acknowledge','v. 承认；致谢'],['inherent','adj. 内在的；固有的'],['insist','v. 坚持；坚决要求'],['insurance','n. 保险'],['renaissance','n. 文艺复兴；复兴'],['reputation','n. 声誉；名声'],['event','n. 事件；活动'],['evolve','v. 发展；进化'],['employ','v. 雇用；使用'],['operation','n. 操作；手术'],['optimistic','adj. 乐观的'],['classify','v. 分类；归类'],['plastic','n./adj. 塑料；塑料的'],['damage','v./n. 损害；损坏'],['dominant','adj. 占主导地位的'],['drawing','n. 绘画；图画'],['undermine','v. 破坏；削弱'],['unfortunately','adv. 不幸地；遗憾地'],['universal','adj. 普遍的；全球的'],['academic','adj./n. 学术的；学者'],['accomplish','v. 完成；实现'],['acquire','v. 获得；学到'],['initiative','n. 倡议；主动性'],['inspire','v. 激励；鼓舞'],['remarkable','adj. 非凡的；显著的'],['replace','v. 替换；代替'],['require','v. 需要；要求'],['eventually','adv. 最终；终于'],['embrace','v. 拥抱；接受'],['employee','n. 雇员；员工'],['operator','n. 操作员；运营商'],['option','n. 选择；选项'],['client','n. 客户；委托人'],['platform','n. 平台；站台'],['dark','adj./n. 黑暗的；黑暗'],['dominate','v. 支配；占主导'],['dynamic','adj. 动态的；有活力的']]};
+let curUnit='',curWords=[],idx=0,mode='',score=0,tested=0,testList=[];
+let wrongWords=JSON.parse(localStorage.getItem('wrongWords')||'[]');
+let myWords=JSON.parse(localStorage.getItem('myWords')||'[]');
+let pendingUnitWords=[];
+let savedProgress=JSON.parse(localStorage.getItem('studyProgress')||'{}');
+let learnedWords=JSON.parse(localStorage.getItem('learnedWords')||'{}');
+
+function saveProgress(){
+savedProgress[curUnit]={idx:idx,mode:mode};
+localStorage.setItem('studyProgress',JSON.stringify(savedProgress));
+}
+function loadProgress(unit){
+if(savedProgress[unit]){
+idx=savedProgress[unit].idx||0;
+mode=savedProgress[unit].mode||'browse';
+}
+}
+function clearProgress(unit){
+delete savedProgress[unit];
+localStorage.setItem('studyProgress',JSON.stringify(savedProgress));
+}
+function markLearned(unit,en){
+if(!learnedWords[unit])learnedWords[unit]={};
+learnedWords[unit][en]=new Date().toLocaleDateString();
+localStorage.setItem('learnedWords',JSON.stringify(learnedWords));
+}
+function isLearned(unit,en){
+return learnedWords[unit]&&learnedWords[unit][en];
+}
+function getLearnedCount(unit){
+return learnedWords[unit]?Object.keys(learnedWords[unit]).length:0;
+}
+function loadProgress(unit){
+if(savedProgress[unit]){
+idx=savedProgress[unit].idx||0;
+mode=savedProgress[unit].mode||'browse';
+}
+}
+function clearProgress(unit){delete savedProgress[unit];localStorage.setItem('studyProgress',JSON.stringify(savedProgress));}
+function exportData(){
+const data={wrongWords:wrongWords,myWords:myWords,savedProgress:savedProgress,learnedWords:learnedWords,customUnits:JSON.parse(localStorage.getItem('customUnits')||'{}'),exportTime:new Date().toLocaleString()};
+const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+a.download='vocab_backup_'+new Date().toLocaleDateString().replace(/\//g,'-')+'.json';
+a.click();alert('数据已导出！');
+}
+function importData(e){
+const file=e.target.files[0];if(!file)return;
+const reader=new FileReader();
+reader.onload=function(ev){
+try{const data=JSON.parse(ev.target.result);
+if(data.wrongWords)wrongWords=data.wrongWords;
+if(data.myWords)myWords=data.myWords;
+if(data.savedProgress)savedProgress=data.savedProgress;
+if(data.learnedWords)learnedWords=data.learnedWords;
+if(data.customUnits)localStorage.setItem('customUnits',JSON.stringify(data.customUnits));
+localStorage.setItem('wrongWords',JSON.stringify(wrongWords));
+localStorage.setItem('myWords',JSON.stringify(myWords));
+localStorage.setItem('studyProgress',JSON.stringify(savedProgress));
+localStorage.setItem('learnedWords',JSON.stringify(learnedWords));
+updateWrongCount();updateMyWordsCount();
+alert('数据已恢复！');location.reload();
+}catch(err){alert('文件格式错误：'+err.message);}};
+reader.readAsText(file);e.target.value='';
+}
+function updateWrongCount(){document.getElementById('wrongCount').textContent=wrongWords.length;}
+function updateMyWordsCount(){document.getElementById('myWordsCount').textContent=myWords.length;}
+function updateCustomUnitCount(){const cu=JSON.parse(localStorage.getItem('customUnits')||'{}');document.getElementById('customUnitCount').textContent=Object.keys(cu).length;}
+function showPage(id){document.querySelectorAll('.app>div').forEach(d=>d.classList.add('hidden'));const p=document.getElementById(id);if(p){p.classList.remove('hidden');p.classList.remove('fade-in');void p.offsetWidth;p.classList.add('fade-in');}}
+let _voices=[];
+let _voiceReady=false;
+function _loadVoices(){
+if(_voiceReady)return;
+_voices=speechSynthesis.getVoices();
+_voiceReady=_voices.length>0;
+}
+if('speechSynthesis' in window){
+speechSynthesis.onvoiceschanged=_loadVoices;
+_loadVoices();
+}
+function speak(t){
+if('speechSynthesis' in window){
+speechSynthesis.cancel();
+_loadVoices();
+const u=new SpeechSynthesisUtterance(t);
+// 找男声：优先找 David, Mark, James 等男声名字
+let mv=_voices.find(v=>/david|mark|james|guy|daniel|richard|ryan/i.test(v.name)&&v.lang.startsWith('en'));
+if(!mv)mv=_voices.find(v=>v.lang.startsWith('en-US'));
+if(mv)u.voice=mv;
+u.lang='en-US';u.rate=0.8;u.pitch=0.9;
+speechSynthesis.speak(u);
+}else{
+const a=new Audio('https://dict.youdao.com/dictvoice?audio='+encodeURIComponent(t)+'&type=2');
+a.play().catch(()=>{});
+}
+}
+function testVoice(){
+speak('hello');
+}
+function testVoice(){
+speak('hello');
+}
+function speak(t){try{getAudioCtx().resume();}catch(e){}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=0.85;const timer=setTimeout(()=>{const url='https://translate.google.com/translate_tts?ie=UTF-8&q='+encodeURIComponent(t)+'&tl=en&client=tw-ob';playSound(url);},1500);u.onend=()=>{clearTimeout(timer);};u.onerror=()=>{clearTimeout(timer);};speechSynthesis.speak(u);}
+function shuffle(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
+function init(){
+const g=document.getElementById('unitGrid');
+for(let i=1;i<=10;i++){
+const u='Unit'+String(i).padStart(2,'0');
+const d=document.createElement('div');
+d.className='unit-card';
+d.innerHTML='<div class="num">'+u+'</div><div class="count">'+W[u].length+'词</div>';
+d.onclick=function(){pickUnit(u);};
+g.appendChild(d);
+}
+loadCustomUnits();
+updateWrongCount();updateMyWordsCount();updateLearnedCount();
+}
+
+function loadCustomUnits(){
+const cg=document.getElementById('customGrid');
+cg.innerHTML='';
+const cu=JSON.parse(localStorage.getItem('customUnits')||'{}');
+const names=Object.keys(cu);
+const emptyMsg=document.getElementById('emptyCustomMsg');
+if(names.length===0){emptyMsg.style.display='block';}
+else{emptyMsg.style.display='none';
+names.forEach(name=>{
+const d=document.createElement('div');
+d.className='unit-card';
+d.style.background='rgba(0,210,255,0.08)';
+d.style.borderColor='rgba(0,210,255,0.2)';
+d.innerHTML='<div class="num" style="color:#3a7bd5;">'+name+'</div><div class="count">'+cu[name].length+'词</div>';
+d.onclick=function(){pickCustomUnit(name);};
+let timer=null;
+d.addEventListener('touchstart',function(e){timer=setTimeout(function(){e.preventDefault();if(confirm('确定要删除单元 "'+name+'" 吗？')){deleteCustomUnit(name);}},600);});
+d.addEventListener('touchend',function(){if(timer)clearTimeout(timer);});
+d.addEventListener('touchmove',function(){if(timer)clearTimeout(timer);});
+d.addEventListener('mousedown',function(){timer=setTimeout(function(){if(confirm('确定要删除单元 "'+name+'" 吗？')){deleteCustomUnit(name);}},600);});
+d.addEventListener('mouseup',function(){if(timer)clearTimeout(timer);});
+d.addEventListener('mouseleave',function(){if(timer)clearTimeout(timer);});
+cg.appendChild(d);
+});}
+}
+function pickUnit(u){curUnit=u;curWords=W[u];document.getElementById('menuTitle').textContent=u;document.getElementById('menuCount').textContent=W[u].length+'个单词';showPage('menuPage');}
+function pickCustomUnit(name){
+customUnitName=name;
+const cu=JSON.parse(localStorage.getItem('customUnits')||'{}');
+customWords=cu[name]||[];
+curWords=customWords;
+document.getElementById('menuTitle').textContent=name;
+document.getElementById('menuCount').textContent=customWords.length+'个单词（自定义）';
+showPage('menuPage');
+}
+function startMode(m){
+mode=m;score=0;tested=0;
+if(m==='browse'){
+curWords=shuffle(curWords);
+loadProgress(curUnit);
+if(idx>=curWords.length)idx=0;
+showBrowse();
+}else if(m==='listen'){testList=shuffle(curWords).slice(0,Math.min(20,curWords.length));showListen();}
+else if(m==='random'){testList=shuffle(curWords).slice(0,Math.min(15,curWords.length));showRandom();}
+else if(m==='spelling'){testList=shuffle(curWords).slice(0,Math.min(20,curWords.length));showSpelling();}
+}
+function showBrowse(){showPage('browsePage');updBrowse();}
+function updBrowse(){
+const[en,cn]=curWords[idx];
+const learned=isLearned(curUnit,en);
+document.getElementById('browseIdx').textContent=(idx+1)+'/'+curWords.length;
+document.getElementById('browseProg').style.width=((idx+1)/curWords.length*100)+'%';
+document.getElementById('browseEn').textContent=en+(learned?' ✓已学':'');
+document.getElementById('browseEn').style.color=learned?'#00d264':'#fff';
+document.getElementById('browseCn').textContent=cn;
+document.getElementById('browseCn').classList.remove('show');
+document.getElementById('browseOK').textContent=getLearnedCount(curUnit);
+document.getElementById('browseAll').textContent=curWords.length;
+speak(en);
+}
+function browseShow(){document.getElementById('browseCn').classList.add('show');score++;markLearned(curUnit,curWords[idx][0]);}
+function browseNext(){idx=(idx+1)%curWords.length;saveProgress();updBrowse();}
+function browsePrev(){idx=(idx-1+curWords.length)%curWords.length;saveProgress();updBrowse();}
+function showListen(){showPage('listenPage');updListen();}
+function updListen(){if(idx>=testList.length){alert('完成！\n正确: '+score+'\n错误: '+(tested-score));exitMode();return;}const[,cn]=testList[idx];document.getElementById('listenIdx').textContent=(idx+1)+'/'+testList.length;document.getElementById('listenProg').style.width=((idx+1)/testList.length*100)+'%';document.getElementById('listenCn').textContent=cn;document.getElementById('listenInput').value='';document.getElementById('listenMsg').className='result-msg';document.getElementById('listenInput').focus();}
+function checkListen(){const a=document.getElementById('listenInput').value.trim().toLowerCase();const[en,cn]=testList[idx];const m=document.getElementById('listenMsg');tested++;if(a===en.toLowerCase()){m.textContent='✓ 正确！';m.className='result-msg correct show';score++;speak(en);}else{m.textContent='✗ '+en;m.className='result-msg wrong show';addWrongWord(en,cn);}idx++;setTimeout(updListen,1200);}
+function showRandom(){showPage('randomPage');updRandom();}
+function updRandom(){if(idx>=testList.length){alert('完成！\n正确: '+score+'\n错误: '+(tested-score));exitMode();return;}const[en,cn]=testList[idx];document.getElementById('randomIdx').textContent=(idx+1)+'/'+testList.length;document.getElementById('randomProg').style.width=((idx+1)/testList.length*100)+'%';document.getElementById('randomEn').textContent=en;document.getElementById('randomCn').textContent='';document.getElementById('randomInput').value='';document.getElementById('randomMsg').className='result-msg';document.getElementById('randomInput').focus();speak(en);}
+function checkRandom(){const a=document.getElementById('randomInput').value.trim();const[,cn]=testList[idx];document.getElementById('randomCn').textContent=cn;const m=document.getElementById('randomMsg');tested++;const parts=cn.split(/；|，/).map(s=>s.trim());if(parts.some(p=>a.includes(p))){m.textContent='✓ 正确！';m.className='result-msg correct show';score++;}else{m.textContent='✗ '+cn;m.className='result-msg wrong show';addWrongWord(testList[idx][0],cn);}idx++;setTimeout(updRandom,1200);}
+function showSpelling(){showPage('spellingPage');updSpell();}
+function updSpell(){if(idx>=testList.length){alert('完成！\n正确: '+score+'\n错误: '+(tested-score));exitMode();return;}const[,cn]=testList[idx];document.getElementById('spellIdx').textContent=(idx+1)+'/'+testList.length;document.getElementById('spellProg').style.width=((idx+1)/testList.length*100)+'%';document.getElementById('spellCn').textContent=cn;document.getElementById('spellInput').value='';document.getElementById('spellMsg').className='result-msg';document.getElementById('spellInput').focus();}
+function checkSpelling(){const a=document.getElementById('spellInput').value.trim();const[en,cn]=testList[idx];const m=document.getElementById('spellMsg');tested++;const clean=en.replace(/\(.*\)/g,'').trim().toLowerCase();if(a.toLowerCase()===clean){m.textContent='✓ 拼写正确！';m.className='result-msg correct show';score++;speak(en);}else{m.textContent='✗ '+en;m.className='result-msg wrong show';addWrongWord(en,cn);}idx++;setTimeout(updSpell,1200);}
+function exitMode(){if(mode==='browse')saveProgress();showPage('menuPage');}
+function showWrong(){showPage("wrongPage");document.getElementById("wrongTotal").textContent=wrongWords.length+"\u4E2A\u5355\u8BCD\u9700\u8981\u590D\u4E60";const list=document.getElementById("wrongList");const btn=document.getElementById("wrongTestBtn");const expBtn=document.getElementById("exportBtn");updateWrongList();if(wrongWords.length===0){list.innerHTML="<div class=\"empty-msg\">\u8FD8\u6CA1\u6709\u9519\u8BEF\u5355\u8BCD</div>";btn.classList.add("hidden");expBtn.classList.add("hidden");}else{btn.classList.remove("hidden");expBtn.classList.remove("hidden");}}
+function updateWrongList(){const list=document.getElementById("wrongList");if(wrongWords.length===0){list.innerHTML="<div class=\"empty-msg\">\u8FD8\u6CA1\u6709\u9519\u8BEF\u5355\u8BCD</div>";return;}list.innerHTML=wrongWords.map(([en,cn])=>`<div class="wrong-item"><div><div class="en" onclick="speak('${en}')">${en} <span style="font-size:12px;color:#00d2ff;">\uD83D\uDD0A</span></div><div class="cn">${cn}</div></div><button class="del" onclick="removeWrong('${en}');showWrong();">\u5DF2\u638C\u63E1</button></div>`).join("");}
+
+function clearWrong(){if(wrongWords.length===0){alert('错词本为空');return;}if(confirm('确定要清空错词本吗？')){wrongWords=[];localStorage.setItem('wrongWords',JSON.stringify(wrongWords));showWrong();}}
+function addWrongWord(en,cn){if(!wrongWords.find(w=>w[0]===en)){wrongWords.push([en,cn]);}localStorage.setItem("wrongWords",JSON.stringify(wrongWords));updateWrongCount();}
+function removeWrong(en){wrongWords=wrongWords.filter(w=>w[0]!==en);localStorage.setItem('wrongWords',JSON.stringify(wrongWords));updateWrongCount();}
+function startWrongTest(){if(wrongWords.length===0)return;testList=shuffle([...wrongWords]);idx=0;score=0;tested=0;mode='wrong';showPage('wrongTestPage');updWrongTest();}
+function updWrongTest(){if(idx>=testList.length){alert('完成！\n正确: '+score+'\n错误: '+(tested-score));showPage('wrongPage');showWrong();return;}const[en,cn]=testList[idx];document.getElementById('wrongIdx').textContent=(idx+1)+'/'+testList.length;document.getElementById('wrongProg').style.width=((idx+1)/testList.length*100)+'%';document.getElementById('wrongEn').textContent=en;document.getElementById('wrongCn').textContent=cn;document.getElementById('wrongInput').value='';document.getElementById('wrongMsg').className='result-msg';document.getElementById('wrongInput').focus();speak(en);}
+function checkWrong(){const a=document.getElementById('wrongInput').value.trim();const[,cn]=testList[idx];const m=document.getElementById('wrongMsg');tested++;const parts=cn.split(/；|，/).map(s=>s.trim());if(parts.some(p=>a.includes(p))){m.textContent='✓ 正确！';m.className='result-msg correct show';score++;}else{m.textContent='✗ '+cn;m.className='result-msg wrong show';}idx++;setTimeout(updWrongTest,1200);}
+function removeWrongWord(){const[en]=testList[idx];removeWrong(en);idx++;updWrongTest();}
+function exitWrongTest(){showPage('wrongPage');showWrong();}
+function exportWrong(){if(wrongWords.length===0){alert('错词本为空');return;}let h='<!DOCTYPE html><html><head><meta charset="UTF-8"><title>错词本</title><style>body{font-family:sans-serif;padding:40px;max-width:800px;margin:0 auto;}h1{text-align:center;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #ddd;padding:10px;text-align:left;}@media print{body{padding:20px;}.no-print{display:none;}}</style></head><body><h1>错词本</h1><p style="text-align:center;color:#666;">共 '+wrongWords.length+' 个单词</p><table><thead><tr><th>#</th><th>英文</th><th>中文</th><th>✓</th></tr></thead><tbody>';wrongWords.forEach(([en,cn,date],i)=>{h+='<tr><td>'+(i+1)+'</td><td>'+en+'</td><td>'+cn+'</td><td>'+(date||'')+'</td><td></td></tr>';});h+='</tbody></table><div class="no-print" style="text-align:center;margin-top:20px;"><button onclick="window.print()" style="padding:10px 30px;font-size:16px;">打印</button></div></body></html>';const w=window.open('','_blank');w.document.write(h);w.document.close();}
+function showMyWordsPage(){showPage('myWordsPage');document.getElementById('myWordsTotal').textContent=myWords.length+'个自定义单词';const list=document.getElementById('myWordsList');const btn=document.getElementById('myWordsTestBtn');if(myWords.length===0){list.innerHTML='<div class="empty-msg">还没有添加单词</div>';btn.classList.add('hidden');}else{btn.classList.remove('hidden');list.innerHTML=myWords.map(([en,cn])=>'<div class="wrong-item"><div><div class="en" onclick="speak(\''+en+'\')">'+en+' <span style="font-size:12px;color:#00d2ff;">🔊</span></div><div class="cn">'+cn+'</div></div><button class="del" onclick="removeMyWordByEn(\''+en+'\');showMyWordsPage();">删除</button></div>').join('');}updateMyWordsCount();}
+function addMyWord(){const en=document.getElementById('newWordEn').value.trim();const cn=document.getElementById('newWordCn').value.trim();if(!en||!cn){alert('请输入完整的英文和中文');return;}if(myWords.find(w=>w[0]===en)){alert('该单词已存在');return;}myWords.push([en,cn]);localStorage.setItem('myWords',JSON.stringify(myWords));document.getElementById('newWordEn').value='';document.getElementById('newWordCn').value='';showMyWordsPage();}
+function removeMyWordByEn(en){myWords=myWords.filter(w=>w[0]!==en);localStorage.setItem('myWords',JSON.stringify(myWords));updateMyWordsCount();}
+function clearMyWords(){if(myWords.length===0){alert('生词本为空');return;}if(confirm('确定要清空生词本吗？')){myWords=[];localStorage.setItem('myWords',JSON.stringify(myWords));showMyWordsPage();}}
+let myIdx=0,myScore=0,myTested=0;
+function startMyWordsTest(){if(myWords.length===0)return;testList=shuffle([...myWords]);myIdx=0;myScore=0;myTested=0;showPage('myWordsTestPage');updMyWordsTest();}
+function updMyWordsTest(){if(myIdx>=testList.length){alert('完成！\n正确: '+myScore+'\n错误: '+(myTested-myScore));showPage('myWordsPage');showMyWordsPage();return;}const[en,cn]=testList[myIdx];document.getElementById('myWordsIdx').textContent=(myIdx+1)+'/'+testList.length;document.getElementById('myWordsProg').style.width=((myIdx+1)/testList.length*100)+'%';document.getElementById('myWordsEn').textContent=en;document.getElementById('myWordsCn').textContent=cn;document.getElementById('myWordsInput').value='';document.getElementById('myWordsMsg').className='result-msg';document.getElementById('myWordsInput').focus();speak(en);}
+function checkMyWords(){const a=document.getElementById('myWordsInput').value.trim();const[,cn]=testList[myIdx];const m=document.getElementById('myWordsMsg');myTested++;const parts=cn.split(/；|，/).map(s=>s.trim());if(parts.some(p=>a.includes(p))){m.textContent='✓ 正确！';m.className='result-msg correct show';myScore++;}else{m.textContent='✗ '+cn;m.className='result-msg wrong show';}myIdx++;setTimeout(updMyWordsTest,1200);}
+function removeMyWord(){const[en]=testList[myIdx];removeMyWordByEn(en);myIdx++;updMyWordsTest();}
+function exitMyWordsTest(){showPage('myWordsPage');showMyWordsPage();}
+let lastRawText='';
+async function handleDocxImport(e){
+const file=e.target.files[0];
+if(!file)return;
+try{
+const ab=await file.arrayBuffer();
+const r=await mammoth.extractRawText({arrayBuffer:ab});
+const text=r.value;
+lastRawText=text;
+document.getElementById('debugBtn').style.display='flex';
+if(!text||text.trim().length===0){alert('文档内容为空');return;}
+const words=parseDocxText(text);
+if(words.length===0){alert('未能从文档中识别出单词，已切换到调试模式查看原始文本');return;}
+pendingUnitWords=words;
+showDocxPreview();
+}catch(err){alert('解析文档失败：'+err.message);
+}}
+
+function debugLastDocx(){
+if(!lastRawText){alert('请先导Word文档');return;}
+const lines=lastRawText.split('\n');
+let info='=== 完整原始文本（逐行） ===\n\n';
+for(let i=0;i<Math.min(lines.length,50);i++){
+const line=lines[i];
+const hasCN=/[\u4e00-\u9fa5]/.test(line);
+const hasEN=/^[a-zA-Z]/.test(line)&&!hasCN;
+info+=i+': ['+(hasEN?'EN':'')+(hasCN?'CN':'')+'] '+line+'\n';
+}
+info+='\n... 共 '+lines.length+' 行';
+alert(info);
+}
+
+function parseDocxText(text){
+const words=[];const seen=new Set();
+const lines=text.split('\n').map(l=>l.trim()).filter(l=>l.length>0);
+const enIdx=[];const cnIdx=[];
+for(let i=0;i<lines.length;i++){
+const line=lines[i];
+// 英文行：以字母开头，整行不含中文
+if(/^[a-zA-Z]/.test(line) && !/[\u4e00-\u9fa5]/.test(line)){
+enIdx.push(i);
+}
+// 中文行：含中文字符
+if(/[\u4e00-\u9fa5]/.test(line)){
+cnIdx.push(i);
+}}
+const len=Math.min(enIdx.length,cnIdx.length);
+for(let i=0;i<len;i++){
+let en=lines[enIdx[i]];
+let cn=lines[cnIdx[i]];
+en=en.replace(/^[\d\.\s\-\*]+/,'').replace(/[\.\s\-\*]+$/,'');
+cn=cn.replace(/^[\.\s:\uff1a\-\*]+/,'').replace(/[\.\s\-\*]+$/,'');
+if(en.length>1&&cn.length>0&&/[a-zA-Z]/.test(en)&&/[\u4e00-\u9fa5]/.test(cn)){
+const key=en.toLowerCase().replace(/[^a-z]/g,'');
+if(!seen.has(key)&&key.length>1){seen.add(key);words.push([en,cn]);}
+}}
+return words;}
+
+function showDocxPreview(){showPage('docxPreviewPage');document.getElementById('docxPreviewCount').textContent=pendingUnitWords.length+'个单词（可编辑后保存）';const list=document.getElementById('docxPreviewList');list.innerHTML=pendingUnitWords.map((w,i)=>'<div class="wrong-item" style="flex-direction:column;gap:8px;"><div style="display:flex;gap:8px;width:100%;"><input class="text-input" style="flex:1;padding:8px 12px;font-size:14px;" value="'+w[0]+'" onchange="updateDocxWord('+i+',0,this.value)"><input class="text-input" style="flex:1;padding:8px 12px;font-size:14px;" value="'+w[1]+'" onchange="updateDocxWord('+i+',1,this.value)"><button style="background:rgba(255,80,80,0.2);border:none;color:#ff5050;padding:8px 12px;border-radius:8px;cursor:pointer;" onclick="removeDocxWord('+i+')">删除</button></div></div>').join('');}function updateDocxWord(i,f,v){pendingUnitWords[i][f]=v;}
+function removeDocxWord(i){pendingUnitWords.splice(i,1);showDocxPreview();}
+function addOneDocxWord(){pendingUnitWords.push(['','']);showDocxPreview();}
+function saveDocxAsUnit(){if(pendingUnitWords.length===0){alert('没有单词可保存');return;}document.getElementById('nameModal').classList.remove('hidden');const cu=JSON.parse(localStorage.getItem('customUnits')||'{}');document.getElementById('unitNameInput').value='Unit'+(Object.keys(cu).length+11);document.getElementById('unitNameInput').focus();}
+function closeNameModal(){document.getElementById('nameModal').classList.add('hidden');}
+function confirmSaveUnit(){const name=document.getElementById('unitNameInput').value.trim();if(!name){alert('请输入单元名称');return;}const cu=JSON.parse(localStorage.getItem('customUnits')||'{}');cu[name]=pendingUnitWords;localStorage.setItem('customUnits',JSON.stringify(cu));closeNameModal();alert('已保存单元 '+name+'，共 '+pendingUnitWords.length+' 个单词');showPage('mainPage');refreshCustomGrid();}
+function addDocxToMyWords(){if(pendingUnitWords.length===0)return;let added=0;pendingUnitWords.forEach(([en,cn])=>{if(en&&cn&&!myWords.find(w=>w[0]===en)){myWords.push([en,cn]);added++;}});localStorage.setItem('myWords',JSON.stringify(myWords));updateMyWordsCount();alert('已添加 '+added+' 个单词到生词本');}
+function refreshCustomGrid(){loadCustomUnits();}
+function deleteCustomUnit(n){if(!confirm('确定删除单元 '+n+'？'))return;const cu=JSON.parse(localStorage.getItem('customUnits')||'{}');delete cu[n];localStorage.setItem('customUnits',JSON.stringify(cu));refreshCustomGrid();}
+function updateLearnedCount(){let total=0;Object.values(learnedWords).forEach(u=>{total+=Object.keys(u).length;});document.getElementById('learnedCount').textContent=total;}
+function showLearnedPage(){
+showPage('learnedPage');
+const filter=document.getElementById('learnedUnitFilter');
+const units=Object.keys(learnedWords).filter(u=>Object.keys(learnedWords[u]).length>0);
+filter.innerHTML='<option value="all">全部单元</option>'+units.map(u=>'<option value="'+u+'">'+u+' ('+Object.keys(learnedWords[u]).length+'词)</option>').join('');
+filterLearned('all');
+}
+function filterLearned(unit){
+const list=document.getElementById('learnedList');
+const allWords=[];
+if(unit==='all'){
+Object.keys(learnedWords).forEach(u=>{
+Object.keys(learnedWords[u]).forEach(en=>{
+allWords.push({unit:u,en:en,date:learnedWords[u][en]});
+});
+});
+}else{
+Object.keys(learnedWords[unit]||{}).forEach(en=>{
+allWords.push({unit:unit,en:en,date:learnedWords[unit][en]});
+});
+}
+allWords.sort((a,b)=>b.date.localeCompare(a.date));
+document.getElementById('learnedTotal').textContent=allWords.length+'个单词';
+if(allWords.length===0){
+list.innerHTML='<div class="empty-msg">还没有学过的单词</div>';
+}else{
+list.innerHTML=allWords.map(w=>'<div class="wrong-item"><div><div class="en" onclick="speak(\''+w.en+'\')">'+w.en+' <span style="font-size:12px;color:#00d2ff;">🔊</span></div><div class="cn">'+w.unit+' · '+w.date+'</div></div><button class="del" onclick="unlearnWord(\''+w.unit+'\',\''+w.en+'\');filterLearned(document.getElementById(\'learnedUnitFilter\').value);">取消</button></div>').join('');
+}}
+function unlearnWord(unit,en){
+if(learnedWords[unit]){delete learnedWords[unit][en];if(Object.keys(learnedWords[unit]).length===0)delete learnedWords[unit];}
+localStorage.setItem('learnedWords',JSON.stringify(learnedWords));
+updateLearnedCount();
+}
+function showStatsPage(){
+showPage('statsPage');
+const list=document.getElementById('statsList');
+let html='';
+let totalLearned=0,totalWords=0;
+// 内置单元
+for(let i=1;i<=10;i++){
+const u='Unit'+String(i).padStart(2,'0');
+const total=W[u].length;
+const learned=learnedWords[u]?Object.keys(learnedWords[u]).length:0;
+totalLearned+=learned;totalWords+=total;
+const pct=Math.round(learned/total*100);
+const color=pct>=80?'#00d264':pct>=50?'#ffc107':'#ff5050';
+html+='<div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:16px;margin-bottom:10px;">';
+html+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">';
+html+='<span style="font-size:16px;font-weight:600;color:#00d2ff;">'+u+'</span>';
+html+='<span style="font-size:14px;color:'+color+';">'+learned+'/'+total+' ('+pct+'%)</span></div>';
+html+='<div style="height:6px;background:rgba(255,255,255,0.1);border-radius:3px;overflow:hidden;">';
+html+='<div style="height:100%;width:'+pct+'%;background:'+color+';border-radius:3px;"></div></div></div>';
+}
+// 自定义单元
+const cu=JSON.parse(localStorage.getItem('customUnits')||'{}');
+Object.keys(cu).forEach(name=>{
+const total=cu[name].length;
+const learned=learnedWords[name]?Object.keys(learnedWords[name]).length:0;
+totalLearned+=learned;totalWords+=total;
+const pct=Math.round(learned/total*100);
+const color=pct>=80?'#00d264':pct>=50?'#ffc107':'#ff5050';
+html+='<div style="background:rgba(0,210,255,0.08);border:1px solid rgba(0,210,255,0.2);border-radius:12px;padding:16px;margin-bottom:10px;">';
+html+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">';
+html+='<span style="font-size:16px;font-weight:600;color:#3a7bd5;">'+name+'</span>';
+html+='<span style="font-size:14px;color:'+color+';">'+learned+'/'+total+' ('+pct+'%)</span></div>';
+html+='<div style="height:6px;background:rgba(255,255,255,0.1);border-radius:3px;overflow:hidden;">';
+html+='<div style="height:100%;width:'+pct+'%;background:'+color+';border-radius:3px;"></div></div></div>';
+});
+// 总计
+const totalPct=Math.round(totalLearned/totalWords*100);
+html+='<div style="background:rgba(0,210,100,0.1);border:1px solid rgba(0,210,100,0.3);border-radius:12px;padding:16px;margin-top:15px;text-align:center;">';
+html+='<div style="font-size:18px;font-weight:600;color:#00d264;margin-bottom:5px;">总计</div>';
+html+='<div style="font-size:14px;color:#8892b0;">已学 '+totalLearned+' / '+totalWords+' 个单词 ('+totalPct+'%)</div></div>';
+// 错词本和生词本统计
+html+='<div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:16px;margin-top:10px;">';
+html+='<div style="font-size:14px;color:#8892b0;">';
+html+='错词本: '+wrongWords.length+' 个单词<br>';
+html+='生词本: '+myWords.length+' 个单词</div></div>';
+list.innerHTML=html;
+}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'){if(!document.getElementById('listenPage').classList.contains('hidden'))checkListen();else if(!document.getElementById('randomPage').classList.contains('hidden'))checkRandom();else if(!document.getElementById('spellingPage').classList.contains('hidden'))checkSpelling();else if(!document.getElementById('wrongTestPage').classList.contains('hidden'))checkWrong();else if(!document.getElementById('myWordsTestPage').classList.contains('hidden'))checkMyWords();else if(!document.getElementById('customTestPage').classList.contains('hidden'))checkCustom();}});
+init();
+</script>
+</body>
+</html>
